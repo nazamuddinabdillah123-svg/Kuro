@@ -587,7 +587,7 @@ function renderAnimeIndex(){
  $("azList").innerHTML=sections||(query?`<div class="az-empty">Nama tidak ditemukan dalam daftar tersimpan.</div>`:`<div class="az-empty">Belum ada nama yang terdaftar.</div>`);
  document.querySelectorAll("[data-livechart-user]").forEach(button=>button.addEventListener("click",()=>openLiveChartUser(button.dataset.livechartUser)));
 }
-async function searchLiveChartUsername(){
+function searchLiveChartUsername(){
  const query=$("azSearch").value.trim();const status=$("azSearchStatus");const button=$("azSearchButton");
  if(!query){status.textContent="Masukkan username terlebih dahulu.";return}
  if(!/^[A-Za-z0-9_.-]{1,32}$/.test(query)){status.textContent="Format username tidak valid.";return}
@@ -596,7 +596,7 @@ async function searchLiveChartUsername(){
   // Jangan bergantung pada API verifikasi LiveChart yang dapat ditolak oleh CORS.
   // Simpan username yang dimasukkan, lalu buka profil melalui deep link Android.
   saveAzUser(query);renderAnimeIndex();status.textContent=`Membuka profil ${query} di LiveChart.me…`;
-  setTimeout(()=>openLiveChartUser(query),250);
+  openLiveChartUser(query);
  }finally{button.disabled=false;button.textContent="Cari"}
 }
 $("azSearchButton").addEventListener("click",searchLiveChartUsername);
@@ -832,8 +832,7 @@ async function verifyLiveChartUsername(profileName){
   // dari domain eksternal (misalnya karena CORS), sehingga bukan syarat membuka profil.
   return typeof profileName==="string" && /^[A-Za-z0-9_.-]{1,32}$/.test(profileName.trim());
 }
-$("openFindUser").addEventListener("click", async () => {
-  const button=$("openFindUser");
+$("openFindUser").addEventListener("click", () => {
   const profileName=(localStorage.getItem("kironime_user")||"").trim();
   if(!profileName || profileName.toLocaleLowerCase()==="pengguna"){
     alert(currentLanguage==="id"?"Isi nama profil dengan username LiveChart.me terlebih dahulu.":"Enter your LiveChart.me username in your profile first.");
@@ -843,28 +842,14 @@ $("openFindUser").addEventListener("click", async () => {
     alert(currentLanguage==="id"?"Format username tidak valid. Periksa kembali nama profil.":"Invalid username format. Please check your profile name.");
     return;
   }
-  button.disabled=true;
-  button.setAttribute("aria-busy","true");
-  const originalText=button.querySelector("span:nth-child(2)")?.textContent||tr("findUser");
-  if(button.querySelector("span:nth-child(2)")) button.querySelector("span:nth-child(2)").textContent=currentLanguage==="id"?"Memeriksa...":"Checking...";
-  try{
-    const isVerified=await verifyLiveChartUsername(profileName);
-    if(!isVerified){
-      alert(currentLanguage==="id"?"Format username tidak valid. Periksa nama di profil Kironime.":"Invalid username format. Check your Kironime profile name.");
-      return;
-    }
-    const userPath="/users/"+encodeURIComponent(profileName)+"/library";
-    const intent="intent://www.livechart.me"+userPath+
-      "#Intent;scheme=https;package="+LIVECHART_STABLE_PACKAGE+
-      ";S.browser_fallback_url="+encodeURIComponent("https://www.livechart.me"+userPath)+";end";
-    window.location.href=intent;
-  }catch(error){
-    alert(currentLanguage==="id"?"Username belum dapat diverifikasi. Pastikan koneksi internet aktif, lalu coba lagi. Find a user tidak akan dibuka sebelum verifikasi berhasil.":"The username could not be verified. Check your internet connection and try again. Find a user will stay closed until verification succeeds.");
-  }finally{
-    button.disabled=false;
-    button.removeAttribute("aria-busy");
-    if(button.querySelector("span:nth-child(2)")) button.querySelector("span:nth-child(2)").textContent=originalText;
-  }
+  // Jalankan deep link langsung dalam klik pengguna agar browser Android
+  // tidak kehilangan izin sementara untuk membuka aplikasi eksternal.
+  const userPath="/users/"+encodeURIComponent(profileName)+"/library";
+  const profileUrl="https://www.livechart.me"+userPath;
+  const intent="intent://www.livechart.me"+userPath+
+    "#Intent;scheme=https;package="+LIVECHART_STABLE_PACKAGE+
+    ";S.browser_fallback_url="+encodeURIComponent(profileUrl)+";end";
+  window.location.href=intent;
 });
 
 let username=localStorage.getItem("kironime_user")||"Pengguna";
