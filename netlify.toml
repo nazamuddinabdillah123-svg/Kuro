@@ -1,0 +1,7 @@
+# This is a static site (a single index.html) with no build step.
+# The project's build settings use "." as the build command. "." is the shell
+# "source" builtin, which needs a filename, so builds failed with exit code 2.
+# The command below overrides that setting with a no-op.
+[build]
+  command = "echo 'No build step required'"
+  publish = "."
